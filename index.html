@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مختبر الجبس التفاعلي</title>
+<meta name="claude:search" content="مختبر افتراضي ثلاثي الأبعاد للفنون التشكيلية: يصنع الطالب قالب فلين ويخلط الجبس ويصبه ويفصله ويلونه، ثم يقارن نتائج محاولاته.">
+<style>
+:root{color-scheme:light;--bg:#f3e8d2;--card:#fffaf0;--ink:#2e2418;--acc:#8a3b22;--line:#c9ae7c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1d1710;--card:#2a2218;--ink:#f3e8d2;--acc:#e59a6f;--line:#6d5a39}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1d1710;--card:#2a2218;--ink:#f3e8d2;--acc:#e59a6f;--line:#6d5a39}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif;line-height:1.7;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,footer{text-align:center;padding:8px;background:var(--card);border-block:1px solid var(--line)}
+main{max-width:720px;margin:auto;padding:10px}
+#view{height:320px;border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none}
+canvas{display:block}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+button,select{font:inherit;padding:7px 12px;margin:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}button.main{background:var(--acc);color:var(--card);font-weight:bold}
+input[type=range]{width:100%}label{display:block;margin-top:6px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid var(--line);padding:4px 8px}
+</style>
+</head>
+<body>
+<header><b>مختبر الجبس التفاعلي</b><br>الفنون التشكيلية · الصف الحادي عشر</header>
+<main>
+<div id="view" aria-label="طاولة المختبر، اسحب لتدوير المجسم"></div>
+<section id="panel" aria-live="polite"></section>
+<section><b>دفتر الملاحظات</b><div class="wrap"><table id="log"><tr><th>#</th><th>الزخرفة</th><th>القوام</th><th>الصبغة</th><th>الانتظار</th><th>النتيجة</th></tr></table></div></section>
+<section><b>السلامة في المختبر الحقيقي:</b> ارتدِ كمامة وقفازين، ولا تغمر يدك في الجبس لأنه يسخن أثناء التماسك، ولا تسكب بقاياه في المغسلة، واستخدم أدوات القص بإشراف المعلمة.</section>
+</main>
+<footer>إعداد الأستاذة رقية المقبالي © 2026 · جميع الحقوق محفوظة</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),panel=$("panel");
+let S,trial=0,scene,cam,renderer,root,walls=[],cast,decos=[],castMat,level=0,goal=0,open=0;
+const fresh=()=>({relief:"بارزة",thick:2,dye:1,when:"ماء",wait:3,sanded:false});
+
+function init3D(){
+ if(!window.THREE)return;
+ try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){return}
+ const v=$("view");scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(45,1,.1,50);
+ cam.position.set(0,3.6,6);cam.lookAt(0,.8,0);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));v.appendChild(renderer.domElement);
+ const size=()=>{renderer.setSize(v.clientWidth,v.clientHeight);cam.aspect=v.clientWidth/v.clientHeight;cam.updateProjectionMatrix()};size();addEventListener("resize",size);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x6b5030,.9));const d=new THREE.DirectionalLight(0xffffff,.5);d.position.set(3,6,4);scene.add(d);
+ const table=new THREE.Mesh(new THREE.BoxGeometry(6,.2,4),new THREE.MeshLambertMaterial({color:0x9a7048}));table.position.y=-.1;scene.add(table);
+ let px=null;renderer.domElement.onpointerdown=e=>px=e.clientX;addEventListener("pointerup",()=>px=null);
+ addEventListener("pointermove",e=>{if(px!==null&&root){root.rotation.y+=(e.clientX-px)*.01;px=e.clientX}});
+ (function loop(){requestAnimationFrame(loop);
+  if(cast){level+=(goal-level)*.04;cast.visible=level>.02;cast.scale.y=Math.max(level,.01);cast.position.y=level}
+  walls.forEach(w=>{const r=1.07+open*1.1;w.position.set(Math.sin(w.userData.a)*r,1.05,Math.cos(w.userData.a)*r)});
+  renderer.render(scene,cam)})();
+}
+
+function build(){
+ level=goal=open=0;walls=[];decos=[];
+ if(!scene)return;
+ if(root)scene.remove(root);
+ root=new THREE.Group();root.rotation.y=.6;scene.add(root);
+ castMat=new THREE.MeshLambertMaterial({color:0xf2eee4});
+ cast=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),castMat);cast.visible=false;root.add(cast);
+}
+function addWalls(){
+ if(!root)return;
+ const cork=new THREE.MeshLambertMaterial({color:0xc4512d,transparent:true,opacity:.6});
+ for(let i=0;i<4;i++){const w=new THREE.Mesh(new THREE.BoxGeometry(2.14,2.1,.1),cork);w.userData.a=i*Math.PI/2;w.rotation.y=w.userData.a;
+  const star=new THREE.Group();for(const r of [0,Math.PI/4]){const s=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.08),new THREE.MeshLambertMaterial({color:0xe88fb0}));s.rotation.z=r;star.add(s)}
+  star.position.z=-.09;w.add(star);root.add(w);walls.push(w)}
+}
+function imprint(result){
+ if(!cast||result==="broken")return;
+ const mat=new THREE.MeshLambertMaterial({color:S.relief==="بارزة"?0x8a7a66:0xd8cdb8});
+ const n=result==="weak"?1:4;
+ for(let i=0;i<4;i++){const g=new THREE.Group();g.rotation.y=i*Math.PI/2;
+  for(const [k,r] of [0,Math.PI/4].entries()){if(n===1&&k)continue;const s=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,S.relief==="بارزة"?.04:.14),mat);s.rotation.z=r;s.position.z=1.0;g.add(s)}
+  root.add(g);decos.push(g)}
+}
+
+function show(title,html,btn,next){
+ panel.innerHTML="<h3>"+title+"</h3>"+html;
+ const b=document.createElement("button");b.className="main";b.textContent=btn;b.onclick=next;panel.appendChild(b);
+}
+const names=["سائل جداً","سائل","مناسب","ثقيل","ثقيل جداً"],dyes=["بدون","مناسبة","كثيرة"];
+function step1(){S=fresh();build();
+ show("١. قالب الفلين","<p>الفلين سهل التقطيع، ويقبل الزخارف البارزة والغائرة. اختر نوع زخرفة <b>المجسم</b>:</p><label>الزخرفة <select id='rel'><option>بارزة</option><option>غائرة</option></select></label>","ثبّت الزخارف وركّب القالب",()=>{S.relief=$("rel").value;addWalls();step2()})}
+function step2(){
+ show("٢. خلطة الجبس","<label>قوام الخلطة: <b id='tn'>مناسب</b><input type='range' id='th' min='0' max='4' value='2'></label><label>كمية الصبغة الجافة <select id='dy'><option value='0'>بدون</option><option value='1' selected>مناسبة</option><option value='2'>كثيرة</option></select></label><label>مكان إضافتها <select id='wh'><option value='ماء'>إلى ماء الخلطة يدوياً</option><option value='سطح'>رشّاً على الخلطة بعد الصب</option></select></label>","اخلط وصب في القالب",()=>{
+  S.thick=+$("th").value;S.dye=+$("dy").value;S.when=$("wh").value;
+  if(castMat&&S.dye)castMat.color.set(S.when==="سطح"?0xe8ddc8:S.dye===1?0xe0c48c:0x9a6a3a);
+  goal=S.thick>=3?.85:1;step3()});
+ $("th").oninput=e=>$("tn").textContent=names[e.target.value];
+}
+function step3(){
+ show("٣. انتظار التماسك","<label>متى تفصل القالب؟ <select id='wt'><option value='1'>فوراً</option><option value='2'>والخلطة طرية</option><option value='3'>بعد التماسك</option></select></label>","افصل القالب",()=>{S.wait=+$("wt").value;demold()})}
+function outcome(){if(S.wait<3||S.thick===0)return"broken";if(S.thick!==2)return"weak";return"good"}
+function demold(){
+ const r=outcome();open=1;imprint(r);
+ if(r==="broken"){if(cast){goal=level=S.wait===1?.15:.4}const why=S.wait<3?"فصلت القالب قبل تماسك الجبس، فانهار المجسم.":"الخلطة كثيرة الماء، فجاء المجسم هشاً وانهار.";finish("انهار المجسم");
+  return show("النتيجة: انهار المجسم","<p>"+why+" ما المتغير الذي ستغيّره؟</p>","جرّب من جديد",step1)}
+ const tips=[];
+ if(S.thick>2)tips.push("الخلطة ثقيلة فلم تصل إلى كل أجزاء القالب: ظهرت الزخارف ناقصة.");
+ if(S.thick===1)tips.push("الخلطة سائلة: ضعف المجسم وتأثرت تفاصيله.");
+ if(S.dye===2)tips.push("الصبغة أكثر من المناسب.");
+ if(S.dye&&S.when==="سطح")tips.push("الصبغة الجافة تضاف إلى ماء الخلطة، فالرش لم يعطِ لوناً متجانساً.");
+ show("٤. فصل القالب","<p>"+(tips.join("<br>")||"مجسم متماسك وتفاصيله واضحة. أحسنت!")+"</p>","أزل الزيادات وسنفر",()=>{S.sanded=true;paint(tips)});
+}
+function paint(tips){
+ show("٥. التلوين بالألوان المائية","<p>تنتشر الألوان المائية في الجبس بسرعة. اختر تأثيراً:</p><div id='cols'></div>","اعتمد المجسم",()=>{
+  const res=tips.length?"يحتاج تحسيناً":"ناجح";finish(res);
+  show("تقرير التجربة: "+res,"<p>"+(tips.join("<br>")||"ضبطت القوام والصبغة ووقت الفصل.")+"</p><p><b>فكّر:</b> لو غيّرت متغيراً واحداً فقط، ماذا تتوقع أن يحدث؟ وكيف توظّف هذا المجسم في عمل من التراث العُماني؟</p>","تجربة جديدة",step1)});
+ [["أكسدة",0x5f8a72],["تعتيق",0x8a6232],["أرجواني",0x6a4a86],["طبيعي",0]].forEach(([n,c])=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{if(c&&castMat)castMat.color.set(c)};$("cols").appendChild(b)});
+}
+function finish(res){
+ const tr=$("log").insertRow();[++trial,S.relief,names[S.thick],dyes[S.dye]+(S.dye?" ("+S.when+")":""),["","فوراً","طرية","متماسك"][S.wait],res].forEach(x=>tr.insertCell().textContent=x);
+}
+init3D();step1();
+</script>
+</body>
+</html>
